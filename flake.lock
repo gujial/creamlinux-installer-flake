@@ -12,6 +12,7 @@
       },
       "original": {
         "owner": "Novattz",
+        "ref": "main",
         "repo": "creamlinux-installer",
         "type": "github"
       }

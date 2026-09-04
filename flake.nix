@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     creamlinux-src = {
-      url = "github:Novattz/creamlinux-installer";
+      url = "github:Novattz/creamlinux-installer/main";
       flake = false;
     };
   };
@@ -47,6 +47,7 @@
           creamlinux-installer = {
             type = "app";
             program = "${package}/bin/creamlinux";
+            meta.description = "DLC manager for Steam games on Linux";
           };
           default = self.apps.${system}.creamlinux-installer;
         }
