@@ -1,0 +1,52 @@
+name: Update upstream
+
+on:
+  schedule:
+    # Every day at 08:23 Asia/Singapore (00:23 UTC).
+    - cron: '23 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-upstream
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update upstream source
+        id: update
+        run: |
+          nix flake update creamlinux-src
+          if git diff --quiet -- flake.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build updated installer
+        if: steps.update.outputs.changed == 'true'
+        run: nix build .#packages.x86_64-linux.default --no-link --no-update-lock-file
+
+      - name: Commit and push lock file
+        if: steps.update.outputs.changed == 'true'
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flake.lock
+          git -c commit.gpgsign=false commit -m "chore: update creamlinux upstream"
+          git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
